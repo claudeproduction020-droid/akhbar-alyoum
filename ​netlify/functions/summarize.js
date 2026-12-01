@@ -1,12 +1,28 @@
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") {
-    return { statusCode: 405, body: "Method Not Allowed" };
+    return {
+      statusCode: 405,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: "Method Not Allowed" })
+    };
   }
 
   try {
+    if (!process.env.OPENAI_API_KEY) {
+      return {
+        statusCode: 500,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Missing OPENAI_API_KEY in Netlify environment" })
+      };
+    }
+
     const { text } = JSON.parse(event.body || "{}");
     if (!text || !text.trim()) {
-      return { statusCode: 400, body: JSON.stringify({ error: "Missing news text" }) };
+      return {
+        statusCode: 400,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Missing news text" })
+      };
     }
 
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -23,7 +39,13 @@ exports.handler = async function (event) {
 
     const data = await response.json();
     if (!response.ok) {
-      return { statusCode: response.status, body: JSON.stringify({ error: data }) };
+      return {
+        statusCode: response.status,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          error: data?.error?.message || "OpenAI API request failed"
+        })
+      };
     }
 
     const summary =
@@ -37,6 +59,11 @@ exports.handler = async function (event) {
       body: JSON.stringify({ summary })
     };
   } catch (err) {
-    return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
+    return {
+      statusCode: 500,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: err.message || "Unexpected server error" })
+    };
   }
 };
+                                 
