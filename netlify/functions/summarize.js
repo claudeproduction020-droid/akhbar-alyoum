@@ -47,8 +47,8 @@ exports.handler = async (event) => {
     const systemInstruction = `أنت محرر أخبار محترف. لخّص النص المرسل باللغة العربية الفصحى بأسلوب صحفي واضح ومباشر فيما لا يزيد عن ${safeMaxSentences} جمل، والتزم بدقة بالمعلومات الواردة في النص دون إضافة أي معلومات أو استنتاجات خارجية.`;
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-      {
+      "https://generativelanguage.googleapis.com/v1beta/models/
+      {gemini-3.5-flash-lite:generateContent
         method: "POST",
         headers: {
           "Content-Type": "application/json",
