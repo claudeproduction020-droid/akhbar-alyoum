@@ -110,5 +110,14 @@ exports.handler = async (event) => {
     return {
       statusCode: isSyntaxError ? 400 : 500,
       headers,
-      body
+              body: JSON.stringify({
+          error: isSyntaxError
+            ? "صيغة JSON في جسم الطلب غير صالحة."
+            : "حدث خطأ داخلي أثناء معالجة الطلب.",
+          message: err?.message || "Unknown error",
+        }),
+      };
+    }
+  };
+
       
