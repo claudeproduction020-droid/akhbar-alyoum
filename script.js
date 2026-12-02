@@ -45,7 +45,7 @@ if (yearEl) {
     result.textContent = "";
 
     try {
-      const res = await fetch("/.netlify/functions/summarize", {
+    const res = await fetch("https://akhbar-alyoum-summary.claudeproduction020.workers.dev", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, maxSentences: 3 }),
