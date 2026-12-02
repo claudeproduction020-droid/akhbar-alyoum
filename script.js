@@ -1,6 +1,20 @@
 const now = new Date();
-document.getElementById('today').textContent = now.toLocaleDateString('ar-DZ',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-document.getElementById('year').textContent = now.getFullYear();
+const todayEl = document.getElementById("today");
+const yearEl = document.getElementById("year");
+
+if (todayEl) {
+  todayEl.textContent = now.toLocaleDateString("ar-DZ", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+if (yearEl) {
+  yearEl.textContent = now.getFullYear();
+}
+
 (function () {
   const box = document.createElement("div");
   box.style.cssText =
@@ -34,16 +48,31 @@ document.getElementById('year').textContent = now.getFullYear();
       const res = await fetch("/.netlify/functions/summarize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text })
+        body: JSON.stringify({ text, maxSentences: 3 }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        result.textContent = "حدث خطأ أثناء التلخيص.";
-      } else {
-        result.textContent = data.summary || "لم يتم إرجاع ملخص.";
+
+      const rawBody = await res.text();
+      let data = {};
+      try {
+        data = rawBody ? JSON.parse(rawBody) : {};
+      } catch (_) {
+        data = {};
       }
+
+      if (!res.ok) {
+        const reason =
+          data.details ||
+          data.error ||
+          data.message ||
+          rawBody ||
+          `HTTP ${res.status}`;
+        result.textContent = `حدث خطأ أثناء التلخيص (${res.status}): ${reason}`;
+        return;
+      }
+
+      result.textContent = data.summary || "لم يتم إرجاع ملخص.";
     } catch (e) {
-      result.textContent = "تعذر الاتصال بخدمة التلخيص.";
+      result.textContent = `تعذر الاتصال بخدمة التلخيص: ${e?.message || "خطأ في الشبكة"}`;
     } finally {
       btn.disabled = false;
       btn.textContent = "تلخيص الخبر";
