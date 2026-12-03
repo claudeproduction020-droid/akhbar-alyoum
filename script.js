@@ -178,11 +178,11 @@ if (yearEl) {
 
       if (!res.ok) {
         const reason =
-          data.details ||
-          data.error ||
-          data.message ||
-          rawBody ||
-          `HTTP ${res.status}`;
+  data.message ||
+  data.details ||
+  data.error ||
+  rawBody ||
+  `HTTP ${res.status}`;
 
         result.textContent =
           `حدث خطأ أثناء التلخيص (${res.status}): ${reason}`;
