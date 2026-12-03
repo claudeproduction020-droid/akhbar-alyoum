@@ -4,7 +4,7 @@
   const count = document.getElementById("max-sentences");
   const button = document.getElementById("summary-button");
   const result = document.getElementById("summary-result");
-  const API_URL = "/.netlify/functions/summarize";
+  const API_URL = "/api/summarize";
 
   if (!form || !input || !count || !button || !result) return;
 
