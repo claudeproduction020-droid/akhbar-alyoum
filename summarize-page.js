@@ -4,13 +4,16 @@
   const count = document.getElementById("max-sentences");
   const button = document.getElementById("summary-button");
   const result = document.getElementById("summary-result");
-  const API_URL = "https://akhbar-alyoum-summary.claudeproduction020.workers.dev/";
+  const API_URL = "/api/summarize";
+
+  if (!form || !input || !count || !button || !result) return;
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const newsText = input.value.trim();
     if (!newsText) {
       result.textContent = "يرجى إدخال نص الخبر أولاً.";
+      input.focus();
       return;
     }
 
@@ -28,18 +31,16 @@
         })
       });
 
-      const raw = await response.text();
-      let data = {};
-      try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
-
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const reason = data.message || data.details || data.error || raw || ("HTTP " + response.status);
-        throw new Error("خطأ " + response.status + ": " + reason);
+        throw new Error(data.message || data.error || ("HTTP " + response.status));
       }
-      if (!data.summary) throw new Error("لم تُرجع الخدمة ملخصاً صالحاً.");
-      result.textContent = data.summary;
+      if (typeof data.summary !== "string" || !data.summary.trim()) {
+        throw new Error("لم تُرجع الخدمة ملخصاً صالحاً.");
+      }
+      result.textContent = data.summary.trim();
     } catch (error) {
-      result.textContent = "تعذر تلخيص الخبر. " + (error.message || "تحقق من اتصال الخدمة.");
+      result.textContent = "تعذر تلخيص الخبر: " + (error.message || "تحقق من إعداد خدمة التلخيص.");
     } finally {
       button.disabled = false;
       button.textContent = "لخّص الخبر";
