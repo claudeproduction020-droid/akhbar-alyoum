@@ -4,7 +4,7 @@
   const count = document.getElementById("max-sentences");
   const button = document.getElementById("summary-button");
   const result = document.getElementById("summary-result");
-  const API_URL = "/api/summarize";
+  const API_URL = "https://akhbar-alyoum-summary.claudeproduction020.workers.dev/api/summarize";
 
   if (!form || !input || !count || !button || !result) return;
 
