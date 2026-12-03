@@ -23,25 +23,7 @@ function responseHeaders(request) {
 }
 
 function json(request, data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: responseHeaders(request)
-  });
-}
-
-function extractOutputText(data) {
-  if (typeof data?.output_text === "string" && data.output_text.trim()) {
-    return data.output_text.trim();
-  }
-  const chunks = [];
-  for (const item of data?.output || []) {
-    for (const part of item?.content || []) {
-      if (part?.type === "output_text" && typeof part.text === "string") {
-        chunks.push(part.text);
-      }
-    }
-  }
-  return chunks.join("\n").trim();
+  return new Response(JSON.stringify(data), { status, headers: responseHeaders(request) });
 }
 
 export default {
@@ -52,7 +34,6 @@ export default {
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: responseHeaders(request) });
       }
-
       if (request.method !== "POST") {
         return json(request, { error: "هذه الخدمة تقبل طلبات POST فقط." }, 405);
       }
@@ -63,75 +44,70 @@ export default {
         const requestedCount = Number(body?.maxSentences ?? 3);
         const maxSentences = [2, 3, 5].includes(requestedCount) ? requestedCount : 3;
 
-        if (!text) {
-          return json(request, { error: "يرجى إدخال نص الخبر أولاً." }, 400);
-        }
+        if (!text) return json(request, { error: "يرجى إدخال نص الخبر أولاً." }, 400);
         if (text.length > 30000) {
           return json(request, { error: "النص طويل جداً. الحد الأقصى 30000 حرف." }, 413);
         }
 
-        // Accept the documented secret name, plus the legacy dashboard label used earlier.
-        const apiKey = env?.OPENAI_API_KEY || env?.["Akhbar-Alyoum-Cloudflare"];
+        const apiKey = env?.GEMINI_API_KEY;
         if (!apiKey) {
           return json(request, {
-            error: "مفتاح OpenAI غير مضبوط في Cloudflare.",
-            message: "أضف المفتاح كـ Secret باسم OPENAI_API_KEY في Worker akhbar-alyoum ضمن Production. إذا كان الاسم القديم Akhbar-Alyoum-Cloudflare مستخدماً بالفعل، فالكود يدعمه أيضاً."
+            error: "مفتاح Gemini غير مضبوط في Cloudflare.",
+            message: "تأكد من وجود Secret باسم GEMINI_API_KEY في Worker akhbar-alyoum ضمن Production."
           }, 500);
         }
 
-        const instructions =
+        const prompt =
           "أنت محرر أخبار محترف في صحيفة عربية. لخّص الخبر التالي باللغة العربية الفصحى بأسلوب صحفي واضح ومحايد، في عدد لا يتجاوز " +
           maxSentences +
-          " جمل. التزم حصراً بالمعلومات الواردة في النص، ولا تضف معلومات أو استنتاجات أو أسماء غير موجودة فيه. اذكر أهم الوقائع والأرقام والأماكن والأطراف بوضوح.";
+          " جمل. التزم حصراً بالمعلومات الواردة في النص، ولا تضف معلومات أو استنتاجات أو أسماء غير موجودة فيه. اذكر أهم الوقائع والأرقام والأماكن والأطراف بوضوح.\n\nنص الخبر:\n" +
+          text;
 
-        const upstream = await fetch("https://api.openai.com/v1/responses", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + apiKey,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            model: "gpt-4.1-mini",
-            instructions,
-            input: text,
-            max_output_tokens: 600
-          })
-        });
+        const upstream = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 600, temperature: 0.2 }
+            })
+          }
+        );
 
         const data = await upstream.json().catch(() => ({}));
         if (!upstream.ok) {
-          console.error("OpenAI API error:", upstream.status, data?.error?.message || "Unknown error");
+          console.error("Gemini API error:", upstream.status, data?.error?.message || "Unknown error");
           return json(request, {
-            error: "فشل التلخيص لدى خدمة OpenAI.",
+            error: "فشل التلخيص لدى خدمة Gemini.",
             message: data?.error?.message || ("رمز الخدمة: " + upstream.status)
           }, 502);
         }
 
-        const summary = extractOutputText(data);
-        if (!summary) {
-          return json(request, { error: "لم تُرجع خدمة OpenAI ملخصاً. حاول بنص آخر." }, 502);
-        }
+        const summary = (data?.candidates?.[0]?.content?.parts || [])
+          .map(part => typeof part?.text === "string" ? part.text : "")
+          .join("\n").trim();
 
+        if (!summary) {
+          return json(request, {
+            error: "لم تُرجع خدمة Gemini ملخصاً. حاول بنص آخر.",
+            message: data?.promptFeedback?.blockReason || "لا يوجد نص في استجابة النموذج."
+          }, 502);
+        }
         return json(request, { summary });
       } catch (error) {
         const invalidJson = error instanceof SyntaxError;
         console.error("Summarize request error:", error?.message || error);
         return json(request, {
-          error: invalidJson
-            ? "صيغة JSON في جسم الطلب غير صالحة."
-            : "تعذر معالجة طلب التلخيص.",
+          error: invalidJson ? "صيغة JSON في جسم الطلب غير صالحة." : "تعذر معالجة طلب التلخيص.",
           message: error?.message || "Unknown error"
         }, invalidJson ? 400 : 500);
       }
     }
 
-    // Static assets are provided by the assets binding in a normal Worker deployment.
-    // Cloudflare's dashboard preview may omit that binding; return a clear response
-    // instead of crashing with "Cannot read properties of undefined (reading 'fetch')".
     if (env?.ASSETS && typeof env.ASSETS.fetch === "function") {
       return env.ASSETS.fetch(request);
     }
-
     return new Response(
       "أخبار اليوم: ملفات الموقع الثابتة غير متاحة في هذه المعاينة. افتح رابط Worker المنشور أو تحقق من إعداد Assets في wrangler.jsonc.",
       { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
