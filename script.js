@@ -1,42 +1,21 @@
+// التاريخ والسنة وإضافة رابط أداة التلخيص
+(() => {
+  const now = new Date();
+  const today = document.getElementById("today");
+  const year = document.getElementById("year");
 
-      const res = await fetch("https://akhbar-alyoum-summary.claudeproduction020.workers.dev", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          text: newsText,
-          maxSentences: 3,
-        }),
-      });
+  if (today) {
+    today.textContent = now.toLocaleDateString("ar-DZ", {
+      weekday: "long", year: "numeric", month: "long", day: "numeric"
+    });
+  }
+  if (year) year.textContent = now.getFullYear();
 
-      const rawBody = await res.text();
-
-      let data = {};
-
-      try {
-        data = rawBody ? JSON.parse(rawBody) : {};
-      } catch (_) {
-        data = {};
-      }
-
-      if (!res.ok) {
-        const reason =
-          data.message ||
-          data.details ||
-          data.error ||
-          rawBody ||
-          `HTTP ${res.status}`;
-
-        result.textContent =
-          `حدث خطأ أثناء التلخيص (${res.status}): ${reason}`;
-
-        return;
-      }
-
-      if (!data.summary) {
-        result.textContent = "لم يتم إرجاع ملخص من خدمة الذكاء الاصطناعي.";
-        return;
-      }
-
-      result.textContent = data.summary;
+  const nav = document.querySelector(".nav-inner");
+  if (nav && !nav.querySelector('[href="summarize.html"]')) {
+    const link = document.createElement("a");
+    link.href = "summarize.html";
+    link.textContent = "تلخيص الأخبار بالذكاء الاصطناعي";
+    nav.appendChild(link);
+  }
+})();
