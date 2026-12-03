@@ -70,11 +70,12 @@ export default {
           return json(request, { error: "النص طويل جداً. الحد الأقصى 30000 حرف." }, 413);
         }
 
-        const apiKey = env?.OPENAI_API_KEY;
+        // Accept the documented secret name, plus the legacy dashboard label used earlier.
+        const apiKey = env?.OPENAI_API_KEY || env?.["Akhbar-Alyoum-Cloudflare"];
         if (!apiKey) {
           return json(request, {
             error: "مفتاح OpenAI غير مضبوط في Cloudflare.",
-            message: "تأكد من إضافة OPENAI_API_KEY كـ Secret في بيئة Production الخاصة بهذا الـ Worker."
+            message: "أضف المفتاح كـ Secret باسم OPENAI_API_KEY في Worker akhbar-alyoum ضمن Production. إذا كان الاسم القديم Akhbar-Alyoum-Cloudflare مستخدماً بالفعل، فالكود يدعمه أيضاً."
           }, 500);
         }
 
