@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087b50">
+  <meta name="description" content="أداة تلخيص الأخبار باللغة العربية من أخبار اليوم.">
+  <title>تلخيص الأخبار | أخبار اليوم</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .tool-wrap{max-width:850px;margin:38px auto;padding:0 4%}
+    .tool-card{border:1px solid #e6ece8;border-radius:16px;padding:24px;background:#fff;box-shadow:0 8px 28px #173b2810}
+    .tool-card h1{color:#07583d;margin-top:0}
+    .tool-card label{display:block;font-weight:800;margin:16px 0 7px}
+    .tool-card textarea{width:100%;min-height:220px;padding:14px;border:1px solid #cbd8d0;border-radius:10px;font:inherit;resize:vertical}
+    .tool-card select{padding:9px;border:1px solid #cbd8d0;border-radius:8px;font:inherit}
+    .tool-card button{display:inline-block;margin-top:16px;border:0;border-radius:9px;padding:12px 24px;background:#087b50;color:white;font:inherit;font-weight:800;cursor:pointer}
+    .tool-card button:disabled{opacity:.6;cursor:wait}
+    #summary-result{white-space:pre-wrap;line-height:2;margin-top:18px;padding:16px;background:#f2f8f4;border-radius:10px;min-height:50px}
+    .back-link{display:inline-block;margin:18px 0;color:#087b50}
+  </style>
+</head>
+<body>
+  <div class="topline"><div class="wrap top-inner"><span>أخبار اليوم</span><span>أداة تحريرية</span></div></div>
+  <main class="tool-wrap">
+    <a class="back-link" href="index.html">← العودة إلى الصفحة الرئيسية</a>
+    <section class="tool-card">
+      <span class="eyebrow">مساعد التحرير</span>
+      <h1>تلخيص الأخبار بالذكاء الاصطناعي</h1>
+      <p>أدخل نص الخبر للحصول على ملخص عربي واضح. راجع الملخص ومصدر الخبر قبل النشر.</p>
+      <form id="summary-form">
+        <label for="news-text">نص الخبر</label>
+        <textarea id="news-text" required placeholder="الصق نص الخبر هنا..."></textarea>
+        <label for="max-sentences">عدد الجمل</label>
+        <select id="max-sentences">
+          <option value="2">جملتان</option>
+          <option value="3" selected>3 جمل</option>
+          <option value="5">5 جمل</option>
+        </select>
+        <br>
+        <button id="summary-button" type="submit">لخّص الخبر</button>
+      </form>
+      <div id="summary-result" role="status" aria-live="polite">سيظهر الملخص هنا.</div>
+    </section>
+  </main>
+  <script src="summarize-page.js"></script>
+</body>
+</html>
