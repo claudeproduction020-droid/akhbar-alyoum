@@ -49,8 +49,7 @@ export default {
           return json(request, { error: "النص طويل جداً. الحد الأقصى 30000 حرف." }, 413);
         }
 
-        const apiKey = env?.GEMINI_API_KEY;
-        if (!apiKey) {
+const apiKey = env?.GEMINI_API_KEY_TECH_ARABIA_2026;
           return json(request, {
             error: "مفتاح Gemini غير مضبوط في Cloudflare.",
             message: "تأكد من وجود Secret باسم GEMINI_API_KEY في Worker akhbar-alyoum ضمن Production."
